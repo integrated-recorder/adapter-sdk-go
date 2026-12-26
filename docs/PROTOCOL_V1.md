@@ -511,7 +511,20 @@ path/query/fragment. This policy only controls forwarding adapter-supplied
 headers. Core retains independent network/SSRF checks.
 
 `session_ref` and `refresh` are opaque adapter data. `metadata` is opaque JSON
-and is not interpreted as the title/description timeline. `refresh_policy`
+and is not interpreted as the title/description timeline. Adapters may opt in
+to the public channel projection by adding an `integrated_recorder_public_v1`
+object inside `metadata`. Its required `channel_id` must be a stable platform
+channel identifier matching `^[a-zA-Z0-9_][a-zA-Z0-9._-]{0,127}$`.
+Optional fields are `channel_name`, `title`, `category`,
+`access` (`public` or `age_restricted`), and RFC3339 `started_at`. `access`
+describes only known broadcast access and must not describe personal
+entitlement. Do not include credentials, request URLs or opaque references.
+Grouping keys derived from these IDs may be correlated across nodes.
+Only the documented fields in this object are public. Other fields remain
+adapter-private. The SDK's `WithPublicSourceMetadata` helper
+merges the projection into a private JSON object and rejects attempts to
+replace an existing projection. This opt-in adds no required wire fields.
+`refresh_policy`
 may provide an RFC3339 `expires_at`, a `refresh_before_seconds` value from 0 to
 31,536,000, and unique HTTP statuses from 100 through 599. Core only triggers
 refresh according to declared policy; it does not infer platform expiry
