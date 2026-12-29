@@ -10,7 +10,7 @@ The official Go SDK for building Integrated Recorder Source Plugins. It helps cr
 mkdir my-recorder-adapter
 cd my-recorder-adapter
 go mod init example.com/my-recorder-adapter
-go get github.com/integrated-recorder/adapter-sdk-go@v0.4.0
+go get github.com/integrated-recorder/adapter-sdk-go@v0.5.0
 ```
 
 Implement `Descriptor` and handlers for the capabilities you declare in `main.go`.
@@ -73,6 +73,7 @@ The SDK provides an authoring API and test helpers. Core's `adapter-conformance`
 - `Resolver` — `resolve`
 - `WorkflowResolver` — `resolve_workflow`
 - `Watcher` — `watch`
+- `MediaStreamProvider` — [`media_stream`](docs/MEDIA_STREAM.md) delivers original bytes or framed packets without a public media URL. See the [executable example](examples/media-stream/main.go).
 - `MetadataProvider` — `metadata`
 - `TimedEventProvider` — `events`
 - `Refresher` — `refresh`
