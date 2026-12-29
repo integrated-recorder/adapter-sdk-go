@@ -73,6 +73,7 @@ SDK는 authoring API와 테스트 편의를 제공하고, Core의 `adapter-confo
 - `Resolver` — `resolve`
 - `WorkflowResolver` — `resolve_workflow`
 - `Watcher` — `watch`
+- `MediaStreamProvider` — [`media_stream`](docs/MEDIA_STREAM.md)으로 HTTP 주소 없이 원본 바이트와 패킷을 Core에 전달합니다. [실행 예제](examples/media-stream/main.go)
 - `MetadataProvider` — `metadata`
 - `TimedEventProvider` — `events`
 - `Refresher` — `refresh`

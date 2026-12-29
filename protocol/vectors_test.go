@@ -20,6 +20,8 @@ func TestGoldenProtocolV1Vectors(t *testing.T) {
 	}
 	want := []string{
 		"adapter-v1/describe.request.json", "adapter-v1/describe.response.json",
+		"adapter-v1/media-open.request.json", "adapter-v1/media-open.response.json",
+		"adapter-v1/media-read.request.json", "adapter-v1/media-read.response.json",
 		"adapter-v1/resolve.request.json", "adapter-v1/resolve.response.json", "adapter-v1/resolve-historical.response.json", "adapter-v1/resolve-historical-manifest.response.json",
 		"adapter-v1/watch-offline.request.json", "adapter-v1/watch-offline.response.json",
 		"adapter-v1/watch-live.request.json", "adapter-v1/watch-live.response.json",

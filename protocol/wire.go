@@ -32,6 +32,7 @@ const (
 	CapabilityResolveWorkflow = "resolve_workflow"
 	CapabilityResourceBrowse  = "resource_browse"
 	CapabilityWatch           = "watch"
+	CapabilityMediaStream     = "media_stream"
 )
 
 const (
@@ -50,6 +51,8 @@ const (
 	MethodResourceList        = "resource.list"
 	MethodResourceSearch      = "resource.search"
 	MethodWatchCheck          = "watch.check"
+	MethodMediaOpen           = "media.open"
+	MethodMediaRead           = "media.read"
 )
 
 const (
@@ -292,7 +295,9 @@ type AdapterProvenance struct {
 }
 type MediaSource struct {
 	Type                   string                  `json:"type"`
-	ManifestURL            string                  `json:"manifest_url"`
+	ManifestURL            string                  `json:"manifest_url,omitempty"`
+	StreamRef              string                  `json:"stream_ref,omitempty"`
+	AdditionalStreams      []StreamTrack           `json:"additional_streams,omitempty"`
 	Headers                map[string]string       `json:"headers,omitempty"`
 	RequestPolicy          *RequestPolicy          `json:"request_policy,omitempty"`
 	SessionRef             string                  `json:"session_ref,omitempty"`
@@ -301,6 +306,14 @@ type MediaSource struct {
 	ArchivePolicy          *ArchivePolicy          `json:"archive_policy,omitempty"`
 	RefreshPolicy          *RefreshPolicy          `json:"refresh_policy,omitempty"`
 	HistoricalAvailability *HistoricalAvailability `json:"historical_availability,omitempty"`
+}
+
+// StreamTrack identifies an independent source. It never inherits the primary
+// source's HTTP headers or request policy.
+type StreamTrack struct {
+	TrackID   string `json:"track_id"`
+	URL       string `json:"url,omitempty"`
+	StreamRef string `json:"stream_ref,omitempty"`
 }
 type RefreshPolicy struct {
 	ExpiresAt            *time.Time `json:"expires_at,omitempty"`

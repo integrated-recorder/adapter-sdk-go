@@ -73,6 +73,7 @@ The SDK provides an authoring API and test helpers. Core's `adapter-conformance`
 - `Resolver` — `resolve`
 - `WorkflowResolver` — `resolve_workflow`
 - `Watcher` — `watch`
+- `MediaStreamProvider` — [`media_stream`](docs/MEDIA_STREAM.md) delivers original bytes or framed packets without a public media URL. See the [executable example](examples/media-stream/main.go).
 - `MetadataProvider` — `metadata`
 - `TimedEventProvider` — `events`
 - `Refresher` — `refresh`

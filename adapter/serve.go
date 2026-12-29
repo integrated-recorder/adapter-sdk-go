@@ -103,6 +103,8 @@ func ServeIO(ctx context.Context, a Adapter, input io.Reader, output io.Writer) 
 	}
 	streams := newTimedEventStreams(ctx, output)
 	defer streams.close()
+	media := &mediaStreamSession{}
+	defer media.close()
 	reader := bufio.NewReaderSize(input, 64<<10)
 	for {
 		if err := ctx.Err(); err != nil {
@@ -115,7 +117,11 @@ func ServeIO(ctx context.Context, a Adapter, input io.Reader, output io.Writer) 
 			}
 			return err
 		}
-		response, stop, handled := streams.dispatch(ctx, a, d, req)
+		response, handled := media.dispatch(ctx, a, d, req)
+		stop := false
+		if !handled {
+			response, stop, handled = streams.dispatch(ctx, a, d, req)
+		}
 		if !handled {
 			response, stop = dispatchSafely(ctx, a, d, req)
 		}
@@ -170,6 +176,7 @@ func checkCapabilityInterfaces(d protocol.Descriptor, a Adapter) error {
 		{protocol.CapabilityEvents, implements[TimedEventProvider](a)},
 		{protocol.CapabilityRefresh, implements[Refresher](a)},
 		{protocol.CapabilityResourceBrowse, implements[ResourceBrowser](a)},
+		{protocol.CapabilityMediaStream, implements[MediaStreamProvider](a)},
 	}
 	for _, c := range checks {
 		if declared[c.cap] != c.implemented {
@@ -389,14 +396,14 @@ func validateResult(method string, result any, d protocol.Descriptor) error {
 			return err
 		}
 		if v.Media != nil {
-			return validateMedia(*v.Media, d.MediaTypes)
+			return validateMedia(*v.Media, d)
 		}
 	case protocol.MetadataResult:
 		return v.Validate()
 	case protocol.ResolveResult:
-		return validateMedia(v.Media, d.MediaTypes)
+		return validateMedia(v.Media, d)
 	case protocol.RefreshResult:
-		return validateMedia(v.Media, d.MediaTypes)
+		return validateMedia(v.Media, d)
 	case protocol.ResolveWorkflowResult:
 		return validateWorkflowResult(v, d)
 	case protocol.ResourcePage:
@@ -440,7 +447,7 @@ func validateWorkflowResult(result protocol.ResolveWorkflowResult, d protocol.De
 		if result.Media == nil || result.Challenge != nil {
 			return fmt.Errorf("resolved workflow result is inconsistent")
 		}
-		return validateMedia(*result.Media, d.MediaTypes)
+		return validateMedia(*result.Media, d)
 	default:
 		return fmt.Errorf("workflow state is invalid")
 	}
@@ -474,16 +481,31 @@ func validateWorkflowPrompt(message protocol.InteractionMessage) error {
 	return fields.Validate()
 }
 
-func validateMedia(m protocol.MediaSource, supported []string) error {
+func validateMedia(m protocol.MediaSource, d protocol.Descriptor) error {
 	allowed := false
-	for _, t := range supported {
+	for _, t := range d.MediaTypes {
 		if t == m.Type {
 			allowed = true
 			break
 		}
 	}
-	if !allowed || m.ManifestURL == "" {
+	if !allowed || (m.ManifestURL == "") == (m.StreamRef == "") {
 		return fmt.Errorf("media type or URL is invalid")
+	}
+	if err := protocol.ValidateAdditionalStreams(m); err != nil {
+		return err
+	}
+	switch m.Type {
+	case "stream", "packet_stream", "mpegts":
+		if m.HistoricalAvailability != nil || len(m.Refresh) != 0 || m.RefreshPolicy != nil ||
+			m.RequestPolicy != nil && m.RequestPolicy.URLTransform != nil {
+			return fmt.Errorf("continuous source cannot declare playlist recovery or transforms")
+		}
+	}
+	if m.StreamRef != "" && (!has(d, protocol.CapabilityMediaStream) || !protocol.ValidStreamRef(m.Type, m.StreamRef) ||
+		len(m.Headers) != 0 || m.RequestPolicy != nil ||
+		(m.ArchivePolicy != nil && m.ArchivePolicy.SourceURI != "" && m.ArchivePolicy.SourceURI != "sensitive")) {
+		return fmt.Errorf("adapter stream reference is invalid")
 	}
 	if err := m.HistoricalAvailability.Validate(); err != nil {
 		return fmt.Errorf("historical availability is invalid: %w", err)
